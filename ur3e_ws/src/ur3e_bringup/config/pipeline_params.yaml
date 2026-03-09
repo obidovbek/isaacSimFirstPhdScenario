@@ -1,0 +1,26 @@
+# UR3eTestCase Pipeline Parameters
+pipeline:
+  # Maude formal verification
+  maude:
+    timeout_ms: 500                 # Hard timeout for verification (500ms)
+    soft_timeout_ms: 200            # Target latency (200ms)
+    retry_count: 1                  # Retries before fallback
+    spec_directory: "maude_specs/"   # Path to .maude spec files
+
+  # Dashboard
+  dashboard:
+    update_rate_hz: 5.0             # Real-time panel refresh rate
+    host: "localhost"
+    port: 8050                      # Plotly Dash default port
+
+  # Metrics and logging
+  logging:
+    flush_interval_s: 5.0           # CSV/JSON write flush interval
+    metrics_dir: "experiments/results/"
+    bags_dir: "experiments/bags/"
+
+  # Anomaly detection thresholds (initial defaults, overridable per experiment)
+  anomaly:
+    type_a_velocity_threshold: 0.05  # Unnecessary deceleration threshold (m/s)
+    type_b_proximity_threshold: 0.3  # Unsafe proximity threshold (m)
+    baseline_window_cycles: 10       # Cycles needed to build baseline model

@@ -1,0 +1,26 @@
+# UR3e Robot Parameters
+# Source: Universal Robots UR3e Technical Specifications
+ur3e:
+  # Joint limits (radians) - all 6 joints have ±2π range
+  joint_limits:
+    shoulder_pan:   {min: -6.2832, max: 6.2832}   # ±360°
+    shoulder_lift:  {min: -6.2832, max: 6.2832}
+    elbow:          {min: -6.2832, max: 6.2832}
+    wrist_1:        {min: -6.2832, max: 6.2832}
+    wrist_2:        {min: -6.2832, max: 6.2832}
+    wrist_3:        {min: -6.2832, max: 6.2832}
+
+  # Velocity limits (rad/s) - UR3e max is π rad/s ≈ 180°/s per joint
+  velocity_limits:
+    max_joint_velocity: 3.1416       # π rad/s
+    collaborative_max:  0.5236       # π/6 rad/s ≈ 30°/s (ISO/TS 15066 SSM limit)
+
+  # Workspace boundaries (meters, relative to robot base)
+  workspace:
+    reach_radius: 0.5               # UR3e max reach: 500mm
+    min_height: -0.15               # Below table surface
+    max_height: 0.75                # Max working height
+
+  # Physical properties
+  payload_kg: 3.0                   # Max payload
+  weight_kg: 11.2                   # Robot arm weight

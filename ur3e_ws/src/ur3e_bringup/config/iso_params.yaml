@@ -1,0 +1,21 @@
+# ISO/TS 15066:2016 Safety Parameters
+# Section 5.5.4 - Speed and Separation Monitoring (SSM)
+iso_ts_15066:
+  # Human biomechanical limits
+  human:
+    max_acceleration_ms2: 3.0       # Max human hand acceleration (m/s²)
+    reaction_time_s: 0.5            # Operator reaction time (s)
+    min_separation_m: 0.1           # Minimum safe separation distance (m)
+
+  # Speed and Separation Monitoring (SSM)
+  ssm:
+    # Protective separation distance formula: Sp = (v_h + v_r) * T_r + C
+    # C = minimum separation constant
+    separation_constant_m: 0.1     # C in SSM formula (m)
+    safety_factor: 1.5              # Additional safety margin multiplier
+
+  # Power and Force Limiting (PFL) - for contact scenarios
+  pfl:
+    max_contact_force_n: 65.0       # Transient contact (N) - ISO/TS 15066 Table A.2
+    max_static_force_n: 25.0        # Quasi-static contact (N)
+    max_pressure_n_cm2: 110.0       # Max contact pressure (N/cm²)

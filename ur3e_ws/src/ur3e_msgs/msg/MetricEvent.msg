@@ -1,0 +1,4 @@
+string metric_name
+float64 value
+string component_source
+builtin_interfaces/Time timestamp

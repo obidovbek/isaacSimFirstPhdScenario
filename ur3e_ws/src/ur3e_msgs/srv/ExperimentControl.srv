@@ -1,0 +1,6 @@
+# Valid commands: START, STOP, CONFIGURE
+string command
+string config_path
+---
+bool success
+string message

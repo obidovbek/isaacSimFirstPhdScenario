@@ -1,0 +1,5 @@
+ur3e_msgs/RecoveryProposal proposal
+---
+bool approved
+string reason
+float64 latency_ms

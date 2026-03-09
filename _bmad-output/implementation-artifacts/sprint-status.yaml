@@ -1,0 +1,115 @@
+# generated: 2026-03-09
+# project: UR3eTestCase
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: _bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+
+generated: 2026-03-09
+project: UR3eTestCase
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+
+development_status:
+  # Epic 1: Project Foundation & Message Contracts
+  epic-1: in-progress
+  1-1-initialize-ros2-colcon-workspace: review
+  1-2-define-custom-message-types: review
+  1-3-define-custom-service-types: review
+  1-4-create-skeleton-launch-files-and-parameter-configs: review
+  epic-1-retrospective: optional
+
+  # Epic 2: Simulation Environment & Digital Twin
+  epic-2: backlog
+  2-1-programmatic-isaac-sim-scene-builder: backlog
+  2-2-yaml-based-task-configuration: backlog
+  2-3-scriptable-human-avatar-trajectories: backlog
+  2-4-scene-reset-and-batch-cycle-support: backlog
+  2-5-ros2-bridge-for-camera-frames-and-robot-state: backlog
+  epic-2-retrospective: optional
+
+  # Epic 3: Robot Control & Safety Architecture
+  epic-3: backlog
+  3-1-safety-state-machine-core: backlog
+  3-2-fallback-handler: backlog
+  3-3-verified-command-executor: backlog
+  3-4-safety-controller-ros2-lifecycle-node: backlog
+  epic-3-retrospective: optional
+
+  # Epic 4: Formal Verification Service (Maude)
+  epic-4: backlog
+  4-1-recovery-proposal-serializer: backlog
+  4-2-maude-subprocess-verifier-with-timeout: backlog
+  4-3-verification-result-parser: backlog
+  4-4-maude-safety-specifications: backlog
+  4-5-specification-hot-reload-and-file-watcher: backlog
+  4-6-verification-decision-logger: backlog
+  4-7-maude-verification-ros2-service-node: backlog
+  epic-4-retrospective: optional
+
+  # Epic 5: AI Observation & Anomaly Detection
+  epic-5: backlog
+  5-1-hand-position-and-velocity-extraction: backlog
+  5-2-baseline-movement-pattern-learning: backlog
+  5-3-type-a-anomaly-detection-efficiency-loss: backlog
+  5-4-type-b-anomaly-detection-safety-threat: backlog
+  5-5-anomaly-classification-and-ros2-publishing: backlog
+  epic-5-retrospective: optional
+
+  # Epic 6: AI Recovery Generation
+  epic-6: backlog
+  6-1-speed-adjustment-recovery-for-type-a-anomalies: backlog
+  6-2-trajectory-replanning-recovery-for-type-a-anomalies: backlog
+  6-3-protective-hold-for-type-b-anomalies: backlog
+  6-4-path-replanning-after-type-b-safety-hold: backlog
+  6-5-recovery-proposal-formatting-and-ros2-node: backlog
+  epic-6-retrospective: optional
+
+  # Epic 7: Monitoring Dashboard & Metrics
+  epic-7: backlog
+  7-1-metrics-logger: backlog
+  7-2-experiment-trace-capture: backlog
+  7-3-ros2-bag-recording: backlog
+  7-4-real-time-dashboard-core-layout: backlog
+  7-5-real-time-dashboard-safety-and-latency-panels: backlog
+  7-6-csv-json-export-for-publication: backlog
+  epic-7-retrospective: optional
+
+  # Epic 8: Experiment Management & Three-Way Comparison
+  epic-8: backlog
+  8-1-end-to-end-pipeline-orchestration: backlog
+  8-2-three-way-comparison-configuration: backlog
+  8-3-batch-experiment-execution: backlog
+  8-4-experiment-reproducibility: backlog
+  8-5-modular-assembly-task-definitions: backlog
+  8-6-cross-run-metrics-comparison: backlog
+  epic-8-retrospective: optional
