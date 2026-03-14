@@ -1,0 +1,39 @@
+# Mixed anomaly scenario — Type A at cycle 3, Type B at cycle 8.
+# Used to test that the pipeline distinguishes anomaly types correctly
+# and that recovery proposals are generated per anomaly type.
+
+scenario:
+  name: "mixed_anomalies"
+  description: "Type A efficiency anomaly at cycle 3, Type B safety anomaly at cycle 8"
+  random_seed: 42
+
+trajectory:
+  loop_duration_steps: 120
+  waypoints:
+    - [0,   0.80, 0.00, 0.50]
+    - [20,  0.70, 0.05, 0.40]
+    - [40,  0.62, 0.00, 0.30]
+    - [60,  0.60, 0.00, 0.28]
+    - [80,  0.62, 0.00, 0.30]
+    - [100, 0.70, -0.05, 0.40]
+    - [120, 0.80, 0.00, 0.50]
+
+anomaly_events:
+  - cycle: 3
+    type: "A"
+    start_step: 55
+    trajectory_override:
+      - [0,  0.60, 0.00, 0.28]
+      - [10, 0.59, 0.02, 0.27]
+      - [20, 0.59, -0.02, 0.27]
+      - [30, 0.60, 0.00, 0.28]
+      - [40, 0.62, 0.00, 0.30]
+  - cycle: 8
+    type: "B"
+    start_step: 40
+    trajectory_override:
+      - [0,  0.62, 0.00, 0.30]
+      - [5,  0.45, 0.00, 0.25]
+      - [10, 0.30, 0.00, 0.20]
+      - [20, 0.40, 0.00, 0.25]
+      - [30, 0.60, 0.00, 0.28]

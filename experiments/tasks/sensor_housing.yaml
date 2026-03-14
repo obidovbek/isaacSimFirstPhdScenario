@@ -1,0 +1,21 @@
+# Sensor housing assembly task — Phase 2 placeholder
+# Schema matches pcb_insertion.yaml; detailed geometry added in Phase 2.
+
+task:
+  name: "sensor_housing"
+  workpiece_type: "sensor_housing"
+  description: "Sensor housing lid press-fit assembly (Phase 2)"
+  phase: 2
+
+workpiece:
+  fixture_position: [0.55, 0.05, 0.275]
+  fixture_orientation: [0.0, 0.0, 45.0]   # 45-degree rotated fixture
+  dimensions: [0.06, 0.04, 0.03]           # 60mm x 40mm x 30mm housing
+
+task_sequence:
+  - "locate_housing_base"
+  - "grasp_lid"
+  - "align_lid"
+  - "press_fit"
+  - "verify_fit"
+  - "release"

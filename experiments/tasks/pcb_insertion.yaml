@@ -1,0 +1,24 @@
+# PCB insertion task definition — Phase 1 active scenario
+# Represents a printed circuit board being inserted into an edge-connector fixture
+# mounted on the workbench at [0.6, 0.0] in robot base frame.
+
+task:
+  name: "pcb_insertion"
+  workpiece_type: "pcb"
+  description: "PCB board insertion into edge-connector fixture"
+  phase: 1
+
+workpiece:
+  # Fixture top surface at z = workbench_z + workbench_half_height = 0.225 + 0.025 = 0.25
+  # Add PCB half-height (0.001m) for centre: 0.25 + 0.001 = 0.251 -> use 0.275 for clearance
+  fixture_position: [0.6, 0.0, 0.275]
+  fixture_orientation: [0.0, 0.0, 0.0]   # upright, aligned with robot x-axis
+  dimensions: [0.12, 0.09, 0.002]         # 120mm x 90mm x 2mm PCB
+
+task_sequence:
+  - "locate_fixture"
+  - "grasp_pcb"
+  - "align_pcb_to_fixture"
+  - "insert_pcb"
+  - "verify_insertion"
+  - "release"

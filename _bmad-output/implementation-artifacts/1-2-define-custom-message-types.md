@@ -1,6 +1,6 @@
 # Story 1.2: Define Custom Message Types
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -40,6 +40,7 @@ So that all pipeline components share consistent data contracts.
   - [x] 2.1: Replace the placeholder in `rosidl_generate_interfaces()` with all 5 message files
   - [x] 2.2: Add `DEPENDENCIES builtin_interfaces` to the rosidl call (required for `builtin_interfaces/Time`)
   - [x] 2.3: Ensure `ament_export_dependencies(rosidl_default_runtime)` is present (for downstream Python import)
+  - [x] 2.4: **[Scope note]** Dev agent also added Story 1.3 srv references (`VerifyRecovery.srv`, `ExperimentControl.srv`) to the same rosidl call — required because all interfaces must be in one call for cross-message srv fields (see Story 1.3). AC6 build was validated with all 7 interfaces present.
 - [x] Task 3: Build and verify (AC: #6, #7)
   - [x] 3.1: Run `colcon build --packages-select ur3e_msgs` from `ur3e_ws/`
   - [x] 3.2: Source install: `source install/setup.bash`
@@ -260,9 +261,9 @@ N/A
 ✅ **Story 1.2 Implementation Completed**
 
 - **Task 1:** Created all 5 `.msg` files in `ur3e_ws/src/ur3e_msgs/msg/` with exact field definitions from Dev Notes (HandState, AnomalyEvent, RecoveryProposal, SafetyState, MetricEvent). Used `builtin_interfaces/Time` for timestamps; fixed-size arrays for position[3], velocity[3], robot_joint_positions[6]; dynamic arrays for RecoveryProposal waypoints/velocities/timestamps; uint8 constants for AnomalyEvent (TYPE_A/TYPE_B) and SafetyState (COLLABORATIVE, HOLD, RECOVERY, FALLBACK).
-- **Task 2:** Updated `CMakeLists.txt` with `rosidl_generate_interfaces()` listing all 5 messages and `DEPENDENCIES builtin_interfaces`; added `find_package(builtin_interfaces REQUIRED)` and `ament_export_dependencies(rosidl_default_runtime)`. Added `builtin_interfaces` to `package.xml` as build_depend and exec_depend (required for build to find the dependency).
-- **Task 3:** Built with `colcon build --packages-select ur3e_msgs` in WSL; build succeeded. Verified Python imports: `from ur3e_msgs.msg import HandState, AnomalyEvent, RecoveryProposal, SafetyState, MetricEvent` works after `source install/setup.bash`.
-- **Task 4:** Added `ur3e_ws/src/ur3e_msgs/test/test_message_types.py` with 14 unit tests covering field presence, fixed/dynamic array lengths, set/read-back, and uint8 constants for AnomalyEvent and SafetyState. All tests pass when run from `ur3e_ws` with workspace sourced.
+- **Task 2:** Updated `CMakeLists.txt` with `rosidl_generate_interfaces()` listing **7 interfaces** — 5 message files + 2 Story 1.3 srv files (`VerifyRecovery.srv`, `ExperimentControl.srv`). All interfaces must be in one rosidl call because `VerifyRecovery.srv` references `ur3e_msgs/RecoveryProposal`. Added `find_package(builtin_interfaces REQUIRED)`, `DEPENDENCIES builtin_interfaces`, and `ament_export_dependencies(rosidl_default_runtime)`. Added `builtin_interfaces` to `package.xml` as build_depend and exec_depend.
+- **Task 3:** Built with `colcon build --packages-select ur3e_msgs` in WSL (with all 7 interfaces present); build succeeded. Verified Python imports: `from ur3e_msgs.msg import HandState, AnomalyEvent, RecoveryProposal, SafetyState, MetricEvent` works after `source install/setup.bash`.
+- **Task 4:** Added `ur3e_ws/src/ur3e_msgs/test/test_message_types.py` with 15 unit tests covering field presence, fixed/dynamic array lengths, nested HandState assignment (AnomalyEvent.hand_state), set/read-back, and uint8 constants. File also pre-emptively covers Story 1.3 service type tests (2 test classes) since srvs are in the same rosidl call. All tests pass when run from `ur3e_ws` with workspace sourced.
 - **Regression:** All 65 workspace initialization tests (test_workspace_initialization.py) still pass.
 
 ### File List
@@ -270,11 +271,11 @@ N/A
 **New files:**
 - ur3e_ws/src/ur3e_msgs/msg/HandState.msg
 - ur3e_ws/src/ur3e_msgs/msg/AnomalyEvent.msg
-- ur3e_ws/src/ur3e_msgs/msg/RecoveryProposal.msg
+- ur3e_ws/src/ur3e_msgs/msg/RecoveryProposal.msg (includes waypoints stride comment)
 - ur3e_ws/src/ur3e_msgs/msg/SafetyState.msg
 - ur3e_ws/src/ur3e_msgs/msg/MetricEvent.msg
-- ur3e_ws/src/ur3e_msgs/test/test_message_types.py
+- ur3e_ws/src/ur3e_msgs/test/test_message_types.py (covers Story 1.2 msg tests + Story 1.3 service tests; 15 msg tests + 4 srv tests = 19 total)
 
 **Modified files:**
-- ur3e_ws/src/ur3e_msgs/CMakeLists.txt (rosidl_generate_interfaces, find_package builtin_interfaces, ament_export_dependencies)
-- ur3e_ws/src/ur3e_msgs/package.xml (build_depend and exec_depend for builtin_interfaces)
+- ur3e_ws/src/ur3e_msgs/CMakeLists.txt (rosidl_generate_interfaces with 7 interfaces, find_package builtin_interfaces, ament_export_dependencies)
+- ur3e_ws/src/ur3e_msgs/package.xml (builtin_interfaces deps; fixed description and Apache-2.0 license)

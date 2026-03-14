@@ -1,0 +1,31 @@
+# Type B anomaly scenario — rapid unexpected movement toward robot path at cycle 8.
+# Human makes a fast unplanned reach into the robot's operating envelope.
+# Triggers safety hold. Cycles 1-7 and 9+ are nominal baseline.
+
+scenario:
+  name: "type_b_safety_at_cycle_8"
+  description: "Rapid unexpected hand movement toward robot path at cycle 8 — safety threat"
+  random_seed: 42
+
+trajectory:
+  loop_duration_steps: 120
+  waypoints:
+    - [0,   0.80, 0.00, 0.50]
+    - [20,  0.70, 0.05, 0.40]
+    - [40,  0.62, 0.00, 0.30]
+    - [60,  0.60, 0.00, 0.28]
+    - [80,  0.62, 0.00, 0.30]
+    - [100, 0.70, -0.05, 0.40]
+    - [120, 0.80, 0.00, 0.50]
+
+anomaly_events:
+  - cycle: 8
+    type: "B"
+    start_step: 40   # unexpected fast movement mid-cycle
+    trajectory_override:
+      # [step_offset, x, y, z] — rapid approach into robot operating envelope
+      - [0,  0.62, 0.00, 0.30]   # normal position at step 40
+      - [5,  0.45, 0.00, 0.25]   # fast reach inward (robot envelope ~0.5 m)
+      - [10, 0.30, 0.00, 0.20]   # deep into robot path — safety hold triggers
+      - [20, 0.40, 0.00, 0.25]   # begin withdrawal
+      - [30, 0.60, 0.00, 0.28]   # back to safe zone (recovery)

@@ -1,0 +1,41 @@
+# Type A anomaly scenario — avatar lingers near robot path.
+# Human hesitates at the workbench, causing the robot's safety system to
+# unnecessarily decelerate (efficiency loss, not a real safety threat).
+# Anomaly fires at cycles 2 and 4.
+
+scenario:
+  name: "type_a_efficiency"
+  description: "Avatar hesitates near robot path causing unnecessary robot deceleration"
+  random_seed: 42
+
+trajectory:
+  loop_duration_steps: 120
+  waypoints:
+    - [0,   0.80, 0.00, 0.50]
+    - [20,  0.70, 0.05, 0.40]
+    - [40,  0.62, 0.00, 0.30]
+    - [60,  0.60, 0.00, 0.28]
+    - [80,  0.62, 0.00, 0.30]
+    - [100, 0.70, -0.05, 0.40]
+    - [120, 0.80, 0.00, 0.50]
+
+anomaly_events:
+  - cycle: 2
+    type: "A"
+    start_step: 55   # lingers near fixture from step 55
+    trajectory_override:
+      # [step_offset, x, y, z] — offset from anomaly start_step
+      - [0,  0.60, 0.00, 0.28]   # hover near fixture
+      - [10, 0.59, 0.02, 0.27]   # minor drift — stays in robot safety zone
+      - [20, 0.59, -0.02, 0.27]  # slight oscillation
+      - [30, 0.60, 0.00, 0.28]   # still lingering
+      - [40, 0.62, 0.00, 0.30]   # finally retracts (late)
+  - cycle: 4
+    type: "A"
+    start_step: 55
+    trajectory_override:
+      - [0,  0.60, 0.00, 0.28]
+      - [10, 0.59, 0.02, 0.27]
+      - [20, 0.59, -0.02, 0.27]
+      - [30, 0.60, 0.00, 0.28]
+      - [40, 0.62, 0.00, 0.30]

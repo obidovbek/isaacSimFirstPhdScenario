@@ -42,19 +42,19 @@ story_location: _bmad-output/implementation-artifacts
 development_status:
   # Epic 1: Project Foundation & Message Contracts
   epic-1: in-progress
-  1-1-initialize-ros2-colcon-workspace: review
-  1-2-define-custom-message-types: review
+  1-1-initialize-ros2-colcon-workspace: done
+  1-2-define-custom-message-types: done
   1-3-define-custom-service-types: review
   1-4-create-skeleton-launch-files-and-parameter-configs: review
   epic-1-retrospective: optional
 
   # Epic 2: Simulation Environment & Digital Twin
-  epic-2: backlog
-  2-1-programmatic-isaac-sim-scene-builder: backlog
-  2-2-yaml-based-task-configuration: backlog
-  2-3-scriptable-human-avatar-trajectories: backlog
-  2-4-scene-reset-and-batch-cycle-support: backlog
-  2-5-ros2-bridge-for-camera-frames-and-robot-state: backlog
+  epic-2: in-progress
+  2-1-programmatic-isaac-sim-scene-builder: review
+  2-2-yaml-based-task-configuration: review
+  2-3-scriptable-human-avatar-trajectories: review
+  2-4-scene-reset-and-batch-cycle-support: review
+  2-5-ros2-bridge-for-camera-frames-and-robot-state: review
   epic-2-retrospective: optional
 
   # Epic 3: Robot Control & Safety Architecture

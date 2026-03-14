@@ -1,0 +1,66 @@
+# ur3e_sim/config/default_params.yaml
+# Default scene parameters for the UR3e assembly cell (Isaac Sim 5.1.0)
+# All values must match SceneConfig defaults in scene_builder.py exactly.
+
+scene:
+  physics_dt: 0.016667       # 1/60 seconds = 60 Hz physics (NFR6)
+  rendering_dt: 0.016667
+  stage_units_in_meters: 1.0
+
+robot:
+  # Leave usd_path empty ("") to auto-resolve from the Isaac Sim asset root.
+  # Resolution order:
+  #   1. get_assets_root_path() from isaacsim.storage.native
+  #      (reads /persistent/isaac/asset_root/default carb setting)
+  #      Actual value on this machine:
+  #      https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.1
+  #   2. NVIDIA public Nucleus fallback (no local Omniverse Launcher required):
+  #      omniverse://nucleus.ni.omniverse.nvidia.com/NVIDIA/Assets/Isaac/5.1
+  # To use a local file set an absolute Windows path, e.g.:
+  #   usd_path: "C:/path/to/ur3e/ur3e.usd"
+  usd_path: ""
+  prim_path: "/World/UR3e"
+  position: [0.0, 0.0, 0.0]  # meters [x, y, z] — base at floor level
+
+workbench:
+  prim_path: "/World/Workbench"
+  # z = 0.225 so workbench base (at z=0.2) sits cleanly on floor top (z=0).
+  # Calculation: z_center = workbench_half_height + floor_thickness/2
+  #              = 0.025 + 0.4/2 = 0.225
+  position: [0.6, 0.0, 0.225]  # 0.6 m in front of robot
+  scale: [0.8, 0.6, 0.05]       # L x W x H in meters
+  color: [0.45, 0.35, 0.25]     # warm wood/composite brown
+
+camera:
+  prim_path: "/World/OverheadCamera"
+  position: [0.3, 0.0, 1.5]   # overhead, 1.5 m above workspace centre
+  resolution: [640, 480]        # pixels [width, height]
+  focal_length: 35.0            # mm
+
+avatar:
+  prim_path: "/World/AvatarStation"
+  position: [0.8, 0.0, 0.0]   # operator station, 0.8 m in front of robot
+  # Actual avatar geometry and animation added in Story 2.3.
+  # Story 2.1 places a SingleXFormPrim placeholder only.
+
+room:
+  # NOTE: This YAML is a reference document. It is NOT automatically loaded into
+  # SceneConfig by this story's code — Story 2.2 (task_configurator.py) will wire
+  # YAML → SceneConfig. Field names here intentionally mirror SceneConfig fields.
+  add_room: true                # SceneConfig.add_room — set false to skip room geometry
+  size: [6.0, 6.0, 3.0]        # [width_x, depth_y, height_z] in metres
+  floor_thickness: 0.4          # concrete slab thickness (m); top face at z=0
+  wall_thickness: 0.15          # (derived inside SceneBuilder, not a config field)
+  wall_color:    [0.82, 0.80, 0.74]   # warm off-white plaster
+  ceiling_color: [0.90, 0.90, 0.88]   # lighter off-white
+  floor_color:   [0.28, 0.28, 0.30]   # dark concrete
+
+lighting:
+  # RTX renderer is black during world.play() without explicit lights.
+  # Three-point workshop lighting added via pxr.UsdLux:
+  dome_intensity: 800.0     # DomeLight — soft ambient sky fill
+  key_intensity:  4000.0    # DistantLight — overhead-angled primary key (-60°X, 30°Y)
+  fill_intensity: 1500.0    # DistantLight — front-left softer fill (-30°X, -60°Y)
+
+vram:
+  budget_gb: 3.0  # Scene must stay under 3 GB (NFR15: 6 GB total, AI models ~1-2 GB)

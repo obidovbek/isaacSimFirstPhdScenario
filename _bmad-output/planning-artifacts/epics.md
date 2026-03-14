@@ -79,7 +79,7 @@ NFR19: Three-way comparison experiments run on identical scenario configurations
 
 - Workspace initialization using colcon workspace structure with 8 ROS2 packages (ros2 pkg create commands documented in Architecture)
 - ROS2 Humble Hawksbill LTS with colcon build system and Python 3.10+
-- Isaac Sim 4.2 programmatic scene creation via omni.isaac.core Python API (no GUI drag-and-drop)
+- Isaac Sim 5.1.0 programmatic scene creation via isaacsim.core.api Python API (no GUI drag-and-drop)
 - 5 custom message types (HandState, AnomalyEvent, RecoveryProposal, SafetyState, MetricEvent) and 2 custom service types (VerifyRecovery, ExperimentControl) in ur3e_msgs
 - All nodes must use ROS2 Lifecycle (managed nodes) for fallback chain support
 - Core logic separation: ROS2 node wrappers (*_node.py) separate from core logic classes (zero ROS2 imports) for testability and Phase 2 portability
@@ -265,16 +265,19 @@ So that I have a reproducible, git-versioned simulation environment for experime
 
 **Acceptance Criteria:**
 
-**Given** Isaac Sim 4.2 is installed with the `omni.isaac.core` API available
-**When** the `scene_builder.py` module is executed
-**Then** a UR3e robot is loaded from USD asset with accurate collision meshes and joint limits matching the UR3e datasheet
-**And** a workbench with PCB fixture is placed at a configurable position
-**And** an overhead camera is placed at a fixed position above the workspace
-**And** a human avatar is loaded and positioned at the operator station
+**Given** Isaac Sim 5.1.0 is installed with the `isaacsim.core.api` API available
+**When** `SceneBuilder.build(world)` is called
+**Then** a UR3e robot is loaded from the NVIDIA asset server via `add_reference_to_stage` + `SingleArticulation` (no `usd_path` constructor argument in 5.x) at `/World/UR3e` with collision meshes and joint limits from the UR3e USD asset
+**And** a workbench (`FixedCuboid`) is placed at the configurable `SceneConfig.workbench_position` (default `[0.6, 0.0, 0.225]`)
+**And** an overhead camera (`Camera` — instantiated directly, NOT via `world.scene.add`) is placed at `SceneConfig.camera_position` (default `[0.3, 0.0, 1.5]`)
+**And** a human avatar **placeholder** (`SingleXFormPrim` — actual avatar geometry is Story 2.3) is placed at `SceneConfig.avatar_position` (default `[0.8, 0.0, 0.0]`)
+**And** explicit USD lights (DomeLight + DistantLight key + DistantLight fill via `pxr.UsdLux`) are added — required because RTX renderer is black without them
+**And** a finite `FixedCuboid` floor slab (top face at z=0) replaces `add_default_ground_plane()` to avoid PhysX degenerate contacts
 **And** the scene is fully created via Python API with zero GUI interaction required
-**And** the scene runs at a stable 60Hz physics timestep (NFR6)
+**And** the scene runs at a stable 60Hz physics timestep (`physics_dt=1/60`, NFR6)
 **And** total GPU VRAM usage for the scene is under 3GB (leaving room for AI models per NFR15)
-**And** unit tests verify scene components are loaded at correct positions
+**And** unit tests with `sys.modules` mocking for all `isaacsim.*`, `omni.usd`, and `pxr` modules verify all components load at correct positions
+**Note:** See `architecture.md → Isaac Sim 5.1.0 API Compatibility Notes` for the verified working import table before implementing any `ur3e_sim` code.
 
 ### Story 2.2: YAML-Based Task Configuration
 

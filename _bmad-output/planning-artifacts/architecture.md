@@ -57,8 +57,8 @@ ROS2-based cyber-physical robotics system. No web/mobile starter template applie
 
 - **ROS2 Distribution:** Humble Hawksbill (LTS)
 - **Build System:** colcon
-- **Python Version:** 3.10+ (Humble default)
-- **Simulation:** NVIDIA Isaac Sim 4.2 with isaac_ros_bridge
+- **Python Version:** 3.10+ (Humble default); Isaac Sim 5.1.0 uses Python 3.11 internally
+- **Simulation:** NVIDIA Isaac Sim 5.1.0 with isaacsim.ros2.bridge
 - **Formal Verification:** Maude 3.x
 - **Testing:** pytest + launch_testing (ROS2 integration)
 - **Linting:** ruff + mypy
@@ -140,16 +140,158 @@ mkdir -p ../maude_specs ../experiments
 
 ### Isaac Sim Scene Architecture
 
-All scenes created programmatically via Python (`omni.isaac.core` API), not GUI drag-and-drop.
+All scenes created programmatically via Python (`isaacsim.core.api` API), not GUI drag-and-drop.
 
 | Component | Approach | Rationale |
 |---|---|---|
-| Scene creation | Python API (`omni.isaac.core`) | Reproducible, parameterized, git-versioned |
+| Scene creation | Python API (`isaacsim.core.api`) | Reproducible, parameterized, git-versioned |
 | Task definition | YAML config files → Python scene builder | Switch tasks without code changes |
 | Avatar trajectories | Python scripting via config | Reproducible anomaly injection (FR3) |
 | Camera setup | Programmatic placement + ROS2 publish | Consistent camera position across runs |
 | Scene reset | Python API reset between cycles | Batch experiments without restart |
-| Robot control | Isaac Sim ArticulationController + ROS2 bridge | Standard approach for sim-to-real portability |
+| Robot control | Isaac Sim `SingleArticulation` + `ArticulationController` via ROS2 bridge | Standard approach for sim-to-real portability |
+
+### Isaac Sim 5.1.0 API Compatibility Notes
+
+**MANDATORY reading for every agent implementing any `ur3e_sim` story.**
+
+Isaac Sim 5.1.0 introduced breaking API changes from 4.x. All `omni.isaac.*` namespaces were removed. The verified working imports (confirmed against real Isaac Sim 5.1.0 on this machine) are documented below. Using old `omni.isaac.*` imports will cause immediate `ImportError`.
+
+#### Verified Working Import Table
+
+| Purpose | Correct 5.1.0 Import | Common Wrong Import (4.x — DO NOT USE) |
+|---|---|---|
+| World management | `from isaacsim.core.api import World` | `from omni.isaac.core import World` |
+| Robot articulation | `from isaacsim.core.prims import SingleArticulation` | `from omni.isaac.core.robots import Robot` |
+| Transform placeholder | `from isaacsim.core.prims import SingleXFormPrim` | `from isaacsim.core.prims import XformPrim` (class does not exist in 5.x) |
+| Static geometry | `from isaacsim.core.api.objects import FixedCuboid, DynamicCuboid` | `from omni.isaac.core.objects import ...` |
+| Camera sensor | `from isaacsim.sensors.camera import Camera` | `from omni.isaac.sensor import Camera` |
+| Asset root path | `from isaacsim.storage.native import get_assets_root_path` | `from omni.isaac.core.utils.nucleus import get_assets_root_path` |
+| Stage reference load | `from isaacsim.core.utils.stage import add_reference_to_stage` | `from omni.isaac.core.utils.stage import add_reference_to_stage` |
+| Articulation controller | `from isaacsim.core.api.controllers import ArticulationController` | `from omni.isaac.core.controllers import ArticulationController` |
+| ROS2 bridge extension | `isaacsim.ros2.bridge` (enable via extension manager) | `omni.isaac.ros2_bridge` |
+| Simulation entry point | `from isaacsim import SimulationApp` | `from omni.isaac.kit import SimulationApp` |
+
+#### Critical Robot Loading Pattern (Isaac Sim 5.x)
+
+`SingleArticulation` does **not** accept a `usd_path` constructor argument in 5.x. The USD must be added to the stage first:
+
+```python
+# CORRECT (verified working in 5.1.0)
+from isaacsim.core.utils.stage import add_reference_to_stage
+from isaacsim.core.prims import SingleArticulation
+
+add_reference_to_stage(usd_path=resolved_path, prim_path="/World/UR3e")
+robot = world.scene.add(SingleArticulation(
+    prim_path="/World/UR3e", name="ur3e",
+    position=np.array([0.0, 0.0, 0.0]),
+))
+
+# WRONG — raises TypeError in 5.x
+robot = world.scene.add(SingleArticulation(
+    prim_path="/World/UR3e", usd_path="...", name="ur3e",
+))
+```
+
+#### Asset Root Resolution (Verified on This Machine)
+
+```python
+from isaacsim.storage.native import get_assets_root_path
+
+# Returns: https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.1
+assets_root = get_assets_root_path()
+ur3e_usd = assets_root + "/Isaac/Robots/UniversalRobots/ur3e/ur3e.usd"
+```
+
+#### Camera Is Not a SceneObject in 5.x
+
+`Camera` cannot be passed to `world.scene.add()`. Use direct instantiation:
+
+```python
+from isaacsim.sensors.camera import Camera
+
+camera = Camera(
+    prim_path="/World/OverheadCamera",
+    position=np.array([0.3, 0.0, 1.5]),
+    resolution=(640, 480),
+)
+try:
+    camera = world.scene.add(camera)   # may succeed in some 5.x sub-versions
+except TypeError:
+    camera.initialize()                 # fallback if Camera is not a SceneObject
+```
+
+#### Floor — Use FixedCuboid Slab, Not Infinite Ground Plane
+
+`world.scene.add_default_ground_plane()` creates an infinite physics plane at z=0. When robot/workbench geometry also starts at z=0, PhysX creates degenerate contacts causing visual clipping. Use a finite `FixedCuboid` slab instead:
+
+```python
+# Top face at z=0, bottom face at z=-floor_thickness
+world.scene.add(FixedCuboid(
+    prim_path="/World/Room/Floor",
+    position=np.array([0.0, 0.0, -floor_thickness / 2]),
+    scale=np.array([room_width, room_depth, floor_thickness]),
+    color=np.array([0.28, 0.28, 0.30]),
+))
+```
+
+#### Lighting — Required for RTX Renderer
+
+Isaac Sim's RTX renderer renders black during `world.play()` if no explicit lights exist. Always add lights using `pxr.UsdLux` (available inside Isaac Sim's embedded Python):
+
+```python
+import omni.usd
+from pxr import UsdLux, UsdGeom, Gf
+
+stage = omni.usd.get_context().get_stage()
+dome = UsdLux.DomeLight.Define(stage, "/World/Lights/DomeLight")
+dome.CreateIntensityAttr(800.0)
+key = UsdLux.DistantLight.Define(stage, "/World/Lights/KeyLight")
+key.CreateIntensityAttr(4000.0)
+UsdGeom.Xformable(key).AddRotateXYZOp().Set(Gf.Vec3f(-60.0, 30.0, 0.0))
+```
+
+#### Unit Test Mock List — Must Include All Modules
+
+Tests run outside Isaac Sim with `sys.modules` mocking. Include **every** module that appears in any `try/except` import block, including their parents:
+
+```python
+for mod in [
+    'isaacsim', 'isaacsim.core', 'isaacsim.core.api', 'isaacsim.core.api.objects',
+    'isaacsim.core.prims', 'isaacsim.core.utils', 'isaacsim.core.utils.stage',
+    'isaacsim.storage', 'isaacsim.storage.native',
+    'isaacsim.sensors', 'isaacsim.sensors.camera',
+    'omni', 'omni.usd',   # for _add_lighting() using pxr/UsdLux
+    'pxr',                 # for pxr.UsdLux, pxr.UsdGeom, pxr.Gf
+]:
+    sys.modules[mod] = MagicMock()
+```
+
+#### Correct Build Order (Isaac Sim 5.1.0 Standalone)
+
+```python
+from isaacsim import SimulationApp
+simulation_app = SimulationApp({"headless": args.headless})
+
+# carb is available after SimulationApp
+import carb
+# configure asset root if needed...
+
+from isaacsim.core.api import World
+world = World(physics_dt=1/60, rendering_dt=1/60, stage_units_in_meters=1.0)
+
+builder = SceneBuilder(config)
+builder.build(world)   # add ALL prims to stage BEFORE reset
+world.reset()          # reset initialises physics on all prims already in stage
+world.play()
+
+while simulation_app.is_running():
+    world.step(render=not args.headless)
+
+simulation_app.close()
+```
+
+**Wrong order (common mistake):** calling `world.reset()` before `builder.build()` means prims added after reset are not initialized by physics until the next reset.
 
 ### ROS2 Communication Patterns
 
@@ -655,7 +797,7 @@ ur3e_ws/
 
 ### Coherence Validation
 
-**Decision Compatibility:** All technology choices compatible — ROS2 Humble + Python 3.10+ + Isaac Sim 4.2 + Maude 3.x + MediaPipe (CPU) + PyTorch LSTM (lightweight) + Plotly Dash. No version conflicts. 6GB VRAM budget respected with CPU-based perception and lightweight models.
+**Decision Compatibility:** All technology choices compatible — ROS2 Humble + Python 3.10+ (ROS2) / 3.11 (Isaac Sim 5.1.0 internal) + Isaac Sim 5.1.0 + Maude 3.x + MediaPipe (CPU) + PyTorch LSTM (lightweight) + Plotly Dash. No version conflicts. 6GB VRAM budget respected with CPU-based perception and lightweight models.
 
 **Pattern Consistency:** All implementation patterns align with ROS2 Humble conventions. Naming, lifecycle, logging, and testing patterns are internally consistent.
 

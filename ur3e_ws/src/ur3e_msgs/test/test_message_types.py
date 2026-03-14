@@ -1,9 +1,13 @@
 """
 Unit tests for ur3e_msgs message and service type contracts.
-Validates message fields (AC #1-#5 Story 1.2) and service Request/Response (AC #1-#2 Story 1.3).
-Run from ur3e_ws with: source install/setup.bash && pytest src/ur3e_msgs/test/test_message_types.py -v
+
+Validates message fields (AC #1-#5 Story 1.2) and service Request/Response
+(AC #1-#2 Story 1.3).
+
+Run manually: from ur3e_ws,
+  source install/setup.bash && pytest src/ur3e_msgs/test/test_message_types.py -v
+Run via colcon: colcon test --packages-select ur3e_msgs
 """
-import pytest
 from ur3e_msgs.msg import (
     HandState,
     AnomalyEvent,
@@ -62,6 +66,15 @@ class TestAnomalyEvent:
         msg.robot_joint_positions = [0.0] * 6
         assert msg.type == AnomalyEvent.TYPE_B
         assert msg.severity == 0.95
+
+    def test_anomaly_event_nested_hand_state(self):
+        msg = AnomalyEvent()
+        hand = HandState()
+        hand.position = [0.1, 0.2, 0.3]
+        hand.velocity = [0.01, 0.02, 0.03]
+        msg.hand_state = hand
+        assert list(msg.hand_state.position) == [0.1, 0.2, 0.3]
+        assert list(msg.hand_state.velocity) == [0.01, 0.02, 0.03]
 
 
 class TestRecoveryProposal:
@@ -137,6 +150,7 @@ class TestVerifyRecoveryService:
         req = VerifyRecovery.Request()
         assert hasattr(req, "proposal")
         req.proposal = RecoveryProposal()
+        assert isinstance(req.proposal, RecoveryProposal)
         req.proposal.proposal_id = "test_001"
         assert req.proposal.proposal_id == "test_001"
 
@@ -164,6 +178,13 @@ class TestExperimentControlService:
         req.config_path = "experiments/configs/test.yaml"
         assert req.command == "START"
         assert req.config_path == "experiments/configs/test.yaml"
+
+    def test_experiment_control_command_values_documented(self):
+        """Valid commands per .srv comment: START, STOP, CONFIGURE."""
+        req = ExperimentControl.Request()
+        for cmd in ("START", "STOP", "CONFIGURE"):
+            req.command = cmd
+            assert req.command == cmd
 
     def test_experiment_control_response_fields(self):
         resp = ExperimentControl.Response()

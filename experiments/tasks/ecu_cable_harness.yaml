@@ -1,0 +1,23 @@
+# ECU cable harness routing task — Phase 2 placeholder
+# Schema matches pcb_insertion.yaml; detailed geometry added in Phase 2.
+
+task:
+  name: "ecu_cable_harness"
+  workpiece_type: "ecu_cable_harness"
+  description: "ECU wiring harness routing and connector insertion (Phase 2)"
+  phase: 2
+
+workpiece:
+  fixture_position: [0.65, -0.05, 0.275]
+  fixture_orientation: [0.0, 0.0, 0.0]
+  dimensions: [0.15, 0.08, 0.01]           # Flat cable harness bundle
+
+task_sequence:
+  - "locate_connector_a"
+  - "grasp_harness"
+  - "route_harness"
+  - "insert_connector_a"
+  - "insert_connector_b"
+  - "secure_routing"
+  - "verify_connections"
+  - "release"

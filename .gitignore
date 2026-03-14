@@ -9,6 +9,15 @@ __pycache__/
 *.pyo
 *.egg-info/
 
+# Isaac Sim artifacts
+.isaacsim/
+.isaacsim.lock
+.isaacsim.lock.lock
+.isaacsim.lock.lock.lock
+.isaacsim.lock.lock.lock.lock
+.isaacsim.lock.lock.lock.lock.lock
+.isaacsim.lock.lock.lock.lock.lock.lock
+
 # Model files
 *.pt
 *.pth
@@ -27,3 +36,7 @@ Thumbs.db
 
 # Test cache
 .pytest_cache/
+
+# Isaac Sim logs
+logs/
+isaac-sim-5.1.0/

@@ -1,0 +1,22 @@
+# Baseline scenario — steady assembly motion, no anomaly injection.
+# Avatar hand moves in a smooth arc over the workbench and returns.
+# Used as the control condition in three-way comparison experiments.
+
+scenario:
+  name: "baseline_no_anomaly"
+  description: "Steady baseline assembly motion, no anomaly events"
+  random_seed: 42
+
+trajectory:
+  loop_duration_steps: 120   # 2 seconds at 60 Hz
+  waypoints:
+    # [step, x, y, z]  — world frame, metres
+    - [0,   0.80, 0.00, 0.50]   # start: hand at operator station, raised
+    - [20,  0.70, 0.05, 0.40]   # reach toward workbench
+    - [40,  0.62, 0.00, 0.30]   # over workbench area
+    - [60,  0.60, 0.00, 0.28]   # near fixture (working position)
+    - [80,  0.62, 0.00, 0.30]   # retract slightly
+    - [100, 0.70, -0.05, 0.40]  # withdraw from workbench
+    - [120, 0.80, 0.00, 0.50]   # back to start
+
+anomaly_events: []

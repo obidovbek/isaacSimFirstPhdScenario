@@ -3,11 +3,12 @@
 <package format="3">
   <name>ur3e_sim</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Isaac Sim 5.1.0 integration for the UR3e neuro-symbolic HRC framework.</description>
   <maintainer email="bekzod@todo.todo">bekzod</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
   <depend>ur3e_msgs</depend>
 
   <test_depend>ament_copyright</test_depend>
