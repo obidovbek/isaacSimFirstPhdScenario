@@ -1,0 +1,128 @@
+# experiments/scenarios/pcb_assembly_realistic.yaml
+#
+# Realistic PCB capacitor insertion scenario — UR3e assembly cell (Isaac Sim 5.1.0)
+#
+# COORDINATE SYSTEM (Z-up):
+#   Floor top surface  : z = 0.00 m
+#   Workbench top      : z = 0.75 m  (table centre at z=0.725, slab 0.05 m thick)
+#   PCB surface        : z = 0.755 m (PCB board sits on workbench)
+#   Component tray top : z = 0.775 m (tray is 0.05 m thick, sits on workbench)
+#   Hand working height: z = 0.77-0.85 m (just above surfaces)
+#   Operator rest pos  : z = 0.85 m  (arm naturally extended, ~1 m from robot base)
+#
+# LAYOUT (bird's-eye, X-forward from robot base):
+#   Robot base        : x=0.00, y=0.00 (mounted on pedestal, inside safety zone)
+#   Safety zone edge  : x=±1.30, y=±1.30 (yellow ISO 7010 tape)
+#   Workbench         : x=0.50, y=0.00 (robot reaches 500 mm max)
+#   PCB on workbench  : x=0.50, y=0.05 (slight y offset)
+#   Component tray    : x=0.50, y=-0.22 (front edge of workbench, closer to operator)
+#   Operator station  : x=1.05, y=0.05 (1 m beyond workbench, outside safety zone)
+#
+# WORKFLOW (120 steps = 2 s at 60 Hz per cycle):
+#   Steps  0-20  : Operator at rest → reaches toward component tray
+#   Steps 20-38  : Descend to tray, pick capacitor, lift
+#   Steps 38-52  : Transport component laterally over PCB location
+#   Steps 52-68  : Descend to PCB, insert capacitor into footprint
+#   Steps 68-82  : Press and verify, retract hand upward
+#   Steps 82-120 : Withdraw and return to operator rest station
+#
+# ANOMALY EVENTS:
+#   Type A (cycle 5) — Efficiency: operator lingers over robot zone during robot motion.
+#                      No trajectory override; robot's safety response slows assembly.
+#   Type B (cycle 8) — Safety:     operator makes rapid unexpected incursion into
+#                      robot envelope (x < 0.40 m) triggering emergency stop.
+
+scenario:
+  name: pcb_assembly_realistic
+  description: >
+    Operator picks a surface-mount capacitor from the component tray, transports it
+    to the PCB, and inserts it into the footprint.  The UR3e robot simultaneously
+    moves between a pick-up pose and a placement pose.  Anomaly events model the two
+    safety-case scenarios required by the project brief: efficiency loss (Type A) and
+    collision-risk intrusion (Type B).
+  seed: 42
+
+# ---------------------------------------------------------------------------
+# Baseline trajectory — used for every cycle that has no trajectory_override.
+# Waypoints: [step_within_cycle, x, y, z]   (all in metres, world frame)
+# AvatarController interpolates linearly between consecutive waypoints.
+# ---------------------------------------------------------------------------
+trajectory:
+  loop_duration_steps: 120
+  waypoints:
+    # Phase 1 — Rest position: operator stands at station, arm at side
+    - [0,   1.05,  0.05, 0.85]   # rest: 1.05 m from robot, safely outside zone
+
+    # Phase 2 — Reach toward component tray (front of workbench, y = -0.22)
+    - [10,  0.85,  -0.05, 0.84]  # moving forward and laterally toward tray
+    - [20,  0.65,  -0.20, 0.82]  # over workbench edge, near tray
+
+    # Phase 3 — Descend to tray, pick, lift
+    - [28,  0.52,  -0.22, 0.79]  # hovering above component tray
+    - [34,  0.50,  -0.22, 0.77]  # hand at tray surface — pick capacitor
+    - [38,  0.52,  -0.20, 0.82]  # lift component clear of tray
+
+    # Phase 4 — Transport laterally from tray to PCB (y: -0.22 → +0.05)
+    - [45,  0.52,  -0.08, 0.82]  # sweeping over workbench
+    - [52,  0.52,   0.05, 0.82]  # over PCB location, ready to descend
+
+    # Phase 5 — Insert component into PCB footprint
+    - [58,  0.51,   0.05, 0.79]  # descending toward PCB surface
+    - [64,  0.50,   0.05, 0.77]  # at PCB surface — component inserted
+    - [68,  0.50,   0.05, 0.77]  # brief hold — press to seat component
+
+    # Phase 6 — Retract and inspect
+    - [72,  0.52,   0.05, 0.82]  # lifting hand clear of PCB
+    - [78,  0.55,   0.03, 0.84]  # moving back toward workbench edge
+
+    # Phase 7 — Return to rest station
+    - [90,  0.75,   0.04, 0.84]  # withdrawing from workbench area
+    - [105, 0.92,   0.05, 0.85]  # approaching rest station
+    - [120, 1.05,   0.05, 0.85]  # back at rest — cycle complete
+
+# ---------------------------------------------------------------------------
+# Anomaly events
+# ---------------------------------------------------------------------------
+anomaly_events:
+
+  # --- Type A: Efficiency anomaly at cycle 5 ---
+  # Operator completes the pick but lingers over the workbench near the robot zone
+  # for an extra 30 steps instead of retracting promptly.  No trajectory override
+  # is needed — the baseline trajectory already shows the hand near x=0.50 at
+  # steps 52-68, which is within the robot's reach envelope.  The anomaly is that
+  # the robot's safety controller unnecessarily decelerates because of hand proximity,
+  # adding latency to the full assembly cycle.
+  - cycle: 5
+    type: A
+    start_step: 52
+    description: >
+      Operator lingers near PCB location while robot is also moving to placement pose.
+      No physical contact risk, but proximity triggers robot safety deceleration,
+      increasing cycle time by ~0.5 s (efficiency loss).
+    trajectory_override: []   # empty = use baseline; anomaly is in robot response
+
+  # --- Type B: Safety anomaly at cycle 8 ---
+  # At step 40 the operator makes a sudden rapid movement deep into the robot's
+  # work envelope (x = 0.15 m, directly over robot base area), triggering an
+  # emergency stop condition.  This override replaces the baseline from step 40
+  # to step 70.  After step 70 the baseline resumes (robot restarts, operator
+  # returns to workbench).
+  - cycle: 8
+    type: B
+    start_step: 40
+    description: >
+      Operator reaches unexpectedly into robot work envelope, approaching the robot
+      base (x ≈ 0.15 m).  Safety system triggers emergency stop.  Operator withdraws
+      and assembly restarts from step 70.
+    trajectory_override:
+      # Rapid incursion phase — hand moves from workbench area deep into robot zone
+      - [40,  0.52,  -0.08, 0.82]  # transport phase (from baseline)
+      - [44,  0.38,   0.00, 0.82]  # deviating — crossing safety zone boundary (1.3 m)
+      - [48,  0.25,   0.00, 0.81]  # inside robot work envelope — danger zone
+      - [52,  0.15,   0.00, 0.80]  # closest approach to robot base — e-stop triggered
+
+      # Withdrawal phase — operator pulls back after alarm sounds
+      - [56,  0.25,   0.02, 0.81]  # retreating
+      - [62,  0.42,   0.03, 0.82]  # back to workbench edge
+      - [68,  0.58,   0.04, 0.83]  # clearing workbench
+      - [70,  0.68,   0.04, 0.83]  # returning — baseline resumes from here

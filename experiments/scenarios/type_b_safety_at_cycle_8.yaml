@@ -1,6 +1,11 @@
 # Type B anomaly scenario — rapid unexpected movement toward robot path at cycle 8.
 # Human makes a fast unplanned reach into the robot's operating envelope.
 # Triggers safety hold. Cycles 1-7 and 9+ are nominal baseline.
+#
+# COORDINATE SYSTEM: Z-up, floor top at z=0, workbench top at z=0.75 m.
+# All z-values >= 0.77 m (above workbench surface).
+# The safety incursion is in XY space (x moves from ~0.55 toward 0.15 m),
+# while z stays at a realistic arm-height (0.80-0.84 m).
 
 scenario:
   name: "type_b_safety_at_cycle_8"
@@ -10,22 +15,26 @@ scenario:
 trajectory:
   loop_duration_steps: 120
   waypoints:
-    - [0,   0.80, 0.00, 0.50]
-    - [20,  0.70, 0.05, 0.40]
-    - [40,  0.62, 0.00, 0.30]
-    - [60,  0.60, 0.00, 0.28]
-    - [80,  0.62, 0.00, 0.30]
-    - [100, 0.70, -0.05, 0.40]
-    - [120, 0.80, 0.00, 0.50]
+    # [step, x, y, z]  — world frame, metres
+    - [0,   1.05, 0.05, 0.85]   # rest: operator station
+    - [20,  0.80, 0.02, 0.84]   # reaching forward over workbench edge
+    - [40,  0.55, 0.00, 0.81]   # over PCB area
+    - [60,  0.50, 0.00, 0.77]   # at PCB working position
+    - [80,  0.55, 0.00, 0.81]   # retracting
+    - [100, 0.80, -0.02, 0.84]  # withdrawing from workbench
+    - [120, 1.05, 0.05, 0.85]   # back to rest station
 
 anomaly_events:
   - cycle: 8
     type: "B"
-    start_step: 40   # unexpected fast movement mid-cycle
+    start_step: 40   # unexpected fast movement mid-cycle (during PCB approach phase)
     trajectory_override:
-      # [step_offset, x, y, z] — rapid approach into robot operating envelope
-      - [0,  0.62, 0.00, 0.30]   # normal position at step 40
-      - [5,  0.45, 0.00, 0.25]   # fast reach inward (robot envelope ~0.5 m)
-      - [10, 0.30, 0.00, 0.20]   # deep into robot path — safety hold triggers
-      - [20, 0.40, 0.00, 0.25]   # begin withdrawal
-      - [30, 0.60, 0.00, 0.28]   # back to safe zone (recovery)
+      # Rapid incursion — hand deviates from PCB path and reaches toward robot base.
+      # XY danger: x drops from 0.55 → 0.15 m (inside 0.50 m robot reach envelope).
+      # Z remains physically valid (arm extended at shoulder height ~0.80-0.84 m).
+      - [0,  0.55, 0.00, 0.81]   # normal position at step 40 (over PCB area)
+      - [5,  0.40, 0.00, 0.82]   # fast reach inward — crossing toward robot envelope
+      - [10, 0.25, 0.00, 0.82]   # deep into robot work envelope — safety hold triggers
+      - [20, 0.15, 0.00, 0.81]   # closest approach to robot base (e-stop active)
+      - [30, 0.30, 0.00, 0.82]   # begin withdrawal after alarm
+      - [40, 0.50, 0.00, 0.81]   # back near workbench — recovery complete

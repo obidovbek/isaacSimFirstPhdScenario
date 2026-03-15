@@ -24,11 +24,13 @@ except ImportError:
 if TYPE_CHECKING:
     pass  # for builder, world type hints without importing isaacsim at runtime when unavailable
 
-# UR3e has 6 revolute joints. Home = all zeros (radians) per Isaac Sim convention.
-DEFAULT_ROBOT_HOME_POSITION: List[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+# UR3e has 6 revolute joints.
+# Default matches SceneConfig.robot_home_joint_positions — classic "elbow-up ready" pose.
+# All-zeros leaves the arm collapsed; this keeps batch cycles visually consistent.
+DEFAULT_ROBOT_HOME_POSITION: List[float] = [0.0, -1.0, 1.4, -1.97, -1.5708, 0.0]
 
-# Default avatar start position when no AvatarController is provided (matches SceneConfig.avatar_position).
-DEFAULT_AVATAR_POSITION: List[float] = [0.8, 0.0, 0.0]
+# Default avatar hand start position (matches SceneConfig.avatar_position — hand above PCB).
+DEFAULT_AVATAR_POSITION: List[float] = [0.60, 0.0, 0.90]
 
 
 class SceneReset:

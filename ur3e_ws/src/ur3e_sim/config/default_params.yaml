@@ -24,31 +24,37 @@ robot:
 
 workbench:
   prim_path: "/World/Workbench"
-  # z = 0.225 so workbench base (at z=0.2) sits cleanly on floor top (z=0).
-  # Calculation: z_center = workbench_half_height + floor_thickness/2
-  #              = 0.025 + 0.4/2 = 0.225
-  position: [0.6, 0.0, 0.225]  # 0.6 m in front of robot
-  scale: [0.8, 0.6, 0.05]       # L x W x H in meters
-  color: [0.45, 0.35, 0.25]     # warm wood/composite brown
+  # z = 0.725 (center of 0.05 m slab); top surface at z = 0.75 m (ergonomic assembly height).
+  # x = 0.50 m — UR3e (500 mm reach) can reach the PCB on its surface.
+  position: [0.50, 0.0, 0.725]
+  scale: [0.80, 0.60, 0.05]      # L x W x H in metres
+  color: [0.55, 0.42, 0.28]      # light wood tabletop
+  leg_color: [0.55, 0.42, 0.28]  # same wood — visually distinct from robot metal
 
 camera:
   prim_path: "/World/OverheadCamera"
-  position: [0.3, 0.0, 1.5]   # overhead, 1.5 m above workspace centre
+  position: [0.50, 0.0, 1.7]   # overhead, 1.7 m above workspace centre
   resolution: [640, 480]        # pixels [width, height]
   focal_length: 35.0            # mm
 
 avatar:
   prim_path: "/World/AvatarStation"
-  position: [0.8, 0.0, 0.0]   # operator station, 0.8 m in front of robot
-  # Actual avatar geometry and animation added in Story 2.3.
-  # Story 2.1 places a SingleXFormPrim placeholder only.
+  # Hand sphere sits 5 cm above the PCB at working height (table top = 0.75 m).
+  # Aligned with scene_reset.DEFAULT_AVATAR_POSITION so reset restores this position.
+  position: [0.50, 0.05, 0.80]  # x = workbench centre, y = slight PCB offset, z = hand height
+
+robot:
+  # Home joint pose (radians). Applied after world.play() via apply_initial_robot_pose().
+  # Aligned with scene_reset.DEFAULT_ROBOT_HOME_POSITION.
+  # Arm angles forward and slightly down so end-effector hovers above the PCB.
+  home_joint_positions: [0.0, -1.0, 1.4, -1.97, -1.5708, 0.0]
 
 room:
   # NOTE: This YAML is a reference document. It is NOT automatically loaded into
   # SceneConfig by this story's code — Story 2.2 (task_configurator.py) will wire
   # YAML → SceneConfig. Field names here intentionally mirror SceneConfig fields.
   add_room: true                # SceneConfig.add_room — set false to skip room geometry
-  size: [6.0, 6.0, 3.0]        # [width_x, depth_y, height_z] in metres
+  size: [10.0, 8.0, 3.5]       # [width_x, depth_y, height_z] in metres — large workshop floor
   floor_thickness: 0.4          # concrete slab thickness (m); top face at z=0
   wall_thickness: 0.15          # (derived inside SceneBuilder, not a config field)
   wall_color:    [0.82, 0.80, 0.74]   # warm off-white plaster
@@ -61,6 +67,23 @@ lighting:
   dome_intensity: 800.0     # DomeLight — soft ambient sky fill
   key_intensity:  4000.0    # DistantLight — overhead-angled primary key (-60°X, 30°Y)
   fill_intensity: 1500.0    # DistantLight — front-left softer fill (-30°X, -60°Y)
+
+manufacturing:
+  # Visual props that make the cell look like a real manufacturing environment.
+  # Set add_manufacturing_details: false to skip all 10 prims (saves VRAM/load time).
+  add_manufacturing_details: true
+
+  # 1. Robot mounting pedestal — steel base plate under UR3e (38×38×10 cm)
+  pedestal_color: [0.20, 0.22, 0.25]      # gunmetal steel
+
+  # 2. Floor safety zone — ISO 7010 yellow boundary tape, 1.3 m from robot centre
+  safety_mark_color: [0.95, 0.80, 0.05]   # industrial yellow
+
+  # 3. Andon tower light — red/yellow/green status column on steel pole
+  andon_pole_color: [0.15, 0.15, 0.18]    # dark steel pole
+
+  # 4. Component tray — tan parts bin on workbench for PCB components
+  component_tray_color: [0.62, 0.52, 0.38]  # tan/beige
 
 vram:
   budget_gb: 3.0  # Scene must stay under 3 GB (NFR15: 6 GB total, AI models ~1-2 GB)

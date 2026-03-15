@@ -1,6 +1,10 @@
 # Baseline scenario — steady assembly motion, no anomaly injection.
-# Avatar hand moves in a smooth arc over the workbench and returns.
+# Avatar hand moves in a realistic arc from operator station to workbench and back.
 # Used as the control condition in three-way comparison experiments.
+#
+# COORDINATE SYSTEM: Z-up, floor top at z=0, workbench top at z=0.75 m.
+# All waypoint z-values must be >= 0.77 m (above workbench surface).
+# Operator station is at x=1.05 m (outside the 1.30 m safety zone).
 
 scenario:
   name: "baseline_no_anomaly"
@@ -11,12 +15,12 @@ trajectory:
   loop_duration_steps: 120   # 2 seconds at 60 Hz
   waypoints:
     # [step, x, y, z]  — world frame, metres
-    - [0,   0.80, 0.00, 0.50]   # start: hand at operator station, raised
-    - [20,  0.70, 0.05, 0.40]   # reach toward workbench
-    - [40,  0.62, 0.00, 0.30]   # over workbench area
-    - [60,  0.60, 0.00, 0.28]   # near fixture (working position)
-    - [80,  0.62, 0.00, 0.30]   # retract slightly
-    - [100, 0.70, -0.05, 0.40]  # withdraw from workbench
-    - [120, 0.80, 0.00, 0.50]   # back to start
+    - [0,   1.05, 0.05, 0.85]   # rest: operator station, arm at side
+    - [20,  0.80, 0.02, 0.84]   # reaching forward over workbench edge
+    - [40,  0.55, 0.00, 0.81]   # over PCB area, descending
+    - [60,  0.50, 0.00, 0.77]   # at PCB working position (just above surface)
+    - [80,  0.55, 0.00, 0.81]   # retracting upward
+    - [100, 0.80, -0.02, 0.84]  # withdrawing from workbench
+    - [120, 1.05, 0.05, 0.85]   # back to operator rest station
 
 anomaly_events: []

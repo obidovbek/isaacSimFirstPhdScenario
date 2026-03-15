@@ -187,25 +187,25 @@ class TestAvatarControllerGetPosition:
         assert pos.shape == (3,)
 
     def test_get_position_at_step_0_equals_first_waypoint(self):
-        # Baseline first waypoint: step=0, pos=[0.80, 0.00, 0.50]
+        # Baseline first waypoint: step=0, pos=[1.05, 0.05, 0.85]  (operator rest station)
         pos = self.ctrl.get_position(cycle=1, step_in_cycle=0)
-        np.testing.assert_allclose(pos, [0.80, 0.00, 0.50], atol=1e-6)
+        np.testing.assert_allclose(pos, [1.05, 0.05, 0.85], atol=1e-6)
 
     def test_get_position_at_last_step_equals_last_waypoint(self):
-        # Baseline last waypoint: step=120, pos=[0.80, 0.00, 0.50]
+        # Baseline last waypoint: step=120, pos=[1.05, 0.05, 0.85]  (back at rest station)
         pos = self.ctrl.get_position(cycle=1, step_in_cycle=120)
-        np.testing.assert_allclose(pos, [0.80, 0.00, 0.50], atol=1e-6)
+        np.testing.assert_allclose(pos, [1.05, 0.05, 0.85], atol=1e-6)
 
     def test_get_position_at_exact_waypoint_step(self):
-        # Waypoint at step=60: [0.60, 0.00, 0.28]
+        # Waypoint at step=60: [0.50, 0.00, 0.77]  (at PCB working position, above surface)
         pos = self.ctrl.get_position(cycle=1, step_in_cycle=60)
-        np.testing.assert_allclose(pos, [0.60, 0.00, 0.28], atol=1e-6)
+        np.testing.assert_allclose(pos, [0.50, 0.00, 0.77], atol=1e-6)
 
     def test_get_position_midpoint_interpolation(self):
-        # Between step=0 [0.80,0.00,0.50] and step=20 [0.70,0.05,0.40]
-        # At step=10 (t=0.5): x=0.75, y=0.025, z=0.45
+        # Between step=0 [1.05,0.05,0.85] and step=20 [0.80,0.02,0.84]
+        # At step=10 (t=0.5): x=0.925, y=0.035, z=0.845
         pos = self.ctrl.get_position(cycle=1, step_in_cycle=10)
-        np.testing.assert_allclose(pos, [0.75, 0.025, 0.45], atol=1e-6)
+        np.testing.assert_allclose(pos, [0.925, 0.035, 0.845], atol=1e-6)
 
     def test_get_position_clamps_below_first_waypoint(self):
         # step < 0 should return first waypoint
@@ -247,7 +247,7 @@ class TestAvatarControllerInteractiveOverride:
         self.ctrl.set_interactive_override([1.0, 2.0, 3.0])
         self.ctrl.clear_interactive_override()
         pos = self.ctrl.get_position(cycle=1, step_in_cycle=60)
-        np.testing.assert_allclose(pos, [0.60, 0.00, 0.28], atol=1e-6)
+        np.testing.assert_allclose(pos, [0.50, 0.00, 0.77], atol=1e-6)
 
     def test_interactive_override_returns_copy_not_reference(self):
         override = [1.0, 2.0, 3.0]
@@ -299,8 +299,8 @@ class TestAvatarControllerAnomalyEvents:
 
     def test_anomaly_override_changes_position_at_cycle_8_step_50(self):
         # At cycle 8 step 50 the override should be active.
-        # Baseline at step 50 would be between waypoints [40]=0.62 and [60]=0.60.
-        # Override trajectory at offset step (50-40=10): [0.30, 0.00, 0.20]
+        # Baseline at step 50 is between waypoints step=40 [0.55,0,0.81] and step=60 [0.50,0,0.77].
+        # Override at offset step (50-40=10): [0.25, 0.00, 0.82]  (inside robot envelope)
         pos_override = self.ctrl.get_position(cycle=8, step_in_cycle=50)
         # Load a fresh baseline controller to compare
         baseline_ctrl = _make_controller_with_baseline()
@@ -320,9 +320,9 @@ class TestAvatarControllerReset:
     def test_reset_clears_interactive_override(self):
         self.ctrl.set_interactive_override([9.0, 9.0, 9.0])
         self.ctrl.reset()
-        # After reset, scripted trajectory resumes
+        # After reset, scripted trajectory resumes at first waypoint
         pos = self.ctrl.get_position(cycle=1, step_in_cycle=0)
-        np.testing.assert_allclose(pos, [0.80, 0.00, 0.50], atol=1e-6)
+        np.testing.assert_allclose(pos, [1.05, 0.05, 0.85], atol=1e-6)
 
     def test_reset_preserves_loaded_scenario(self):
         # Scenario stays loaded across resets

@@ -87,6 +87,16 @@ try:
     print("[ur3e_scene] Physics Inspector (omni.physx.supportui) enabled.")
 except Exception as _exc:
     print(f"[ur3e_scene] Warning: could not auto-enable Physics Inspector: {_exc}")
+
+if args.ros2_bridge:
+    try:
+        import omni.kit.app as _kit_app2
+        _kit_app2.get_app().get_extension_manager().set_extension_enabled_immediate(
+            "isaacsim.ros2.bridge", True
+        )
+        print("[ur3e_scene] ROS2 bridge extension (isaacsim.ros2.bridge) enabled.")
+    except Exception as _exc:
+        print(f"[ur3e_scene] Warning: could not auto-enable ROS2 bridge extension: {_exc}")
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Now carb is available — configure the asset root before any asset loads
@@ -178,6 +188,16 @@ if args.ros2_bridge:
 # ─────────────────────────────────────────────────────────────────────────
 
 world.play()
+builder.apply_initial_robot_pose(world)  # must be after world.play() — physics must be running
+
+# Camera must be initialized after world.play() to start producing frames
+_camera_prim = builder.get_component("camera")
+if _camera_prim is not None and hasattr(_camera_prim, "initialize"):
+    try:
+        _camera_prim.initialize()
+        print("[ur3e_scene] Camera initialized for frame capture.")
+    except Exception as _exc:
+        print(f"[ur3e_scene] Warning: camera initialize() failed: {_exc}")
 
 def _step_and_publish(step_index: int, cycle: int = 0) -> None:
     """Run one physics step then publish bridge data and update avatar prim."""
@@ -190,6 +210,10 @@ def _step_and_publish(step_index: int, cycle: int = 0) -> None:
         avatar_prim = builder.get_component("avatar")
         if avatar_prim is not None:
             pos = _avatar_controller.get_position(cycle=cycle, step_in_cycle=step_index % STEPS_PER_CYCLE)
+            # Drive the hand sphere to the exact scripted position.
+            # The sphere IS the hand — it moves through the PCB assembly workflow.
+            # The character body stays fixed at operator_standing_position (set at build
+            # time); biped_demo has no animation skeleton so limb-bending is not possible.
             avatar_prim.set_world_pose(position=pos)
 
 
@@ -202,7 +226,8 @@ if args.reset_cycles > 0:
             _step_and_publish(_global_step, cycle=cycle)
             _global_step += 1
         t0 = time.perf_counter()
-        resetter.reset(world, builder, avatar_controller=_avatar_controller)
+        resetter.reset(world, builder, avatar_controller=_avatar_controller,
+                       robot_home_position=config.robot_home_joint_positions)
         elapsed_ms = (time.perf_counter() - t0) * 1000
         if elapsed_ms > RESET_TIMEOUT_MS:
             print(f"[ur3e_scene] Warning: reset took {elapsed_ms:.1f} ms (>{RESET_TIMEOUT_MS} ms)")

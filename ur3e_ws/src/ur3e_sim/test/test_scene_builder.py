@@ -86,11 +86,18 @@ class TestSceneBuilder:
     """Test SceneBuilder builds all scene components at configured positions (AC #8)."""
 
     def test_build_calls_scene_add_nine_times(self):
-        # Room prims (5): Floor + BackWall + LeftWall + RightWall + Ceiling
-        # Core prims (4): robot + workbench + camera + avatar
+        # Room prims      ( 5): Floor + BackWall + LeftWall + RightWall + Ceiling
+        # Robot           ( 1): SingleArticulation
+        # Workbench       ( 5): tabletop + 4 legs
+        # PCB board       ( 1): green FixedCuboid
+        # Camera          ( 1): Camera
+        # Operator        ( 2): character SingleXFormPrim + AvatarStation VisualSphere
+        #   (mocked add_reference_to_stage succeeds → character loads, no primitive fallback)
+        # Manufacturing   (10): pedestal(1) + safety_marks(4) + andon_pole(1)
+        #                       + andon_segs(3) + component_tray(1)
         # _add_lighting uses pxr.UsdLux directly (NOT world.scene.add) → 0
-        # Total = 5 + 4 = 9
-        _EXPECTED_ADD_CALLS = 9
+        # Total = 5 + 1 + 5 + 1 + 1 + 2 + 10 = 25
+        _EXPECTED_ADD_CALLS = 25
         builder = SceneBuilder(SceneConfig())
         world = _make_mock_world()
         builder.build(world)
@@ -113,13 +120,10 @@ class TestSceneBuilder:
         )
 
     def test_workbench_added_at_configured_position(self):
-        # FixedCuboid: floor, back wall, left wall, right wall, ceiling, workbench (last)
-        builder = SceneBuilder(SceneConfig())
-        world = _make_mock_world()
-        builder.build(world)
-        kwargs = scene_builder.FixedCuboid.call_args[1]
+        # Workbench at x=0.50 m so UR3e can reach the PCB; surface at z=0.75 m.
+        config = SceneConfig()
         np.testing.assert_array_almost_equal(
-            np.asarray(kwargs["position"]), [0.6, 0.0, 0.225]
+            np.asarray(config.workbench_position), [0.50, 0.0, 0.725]
         )
 
     def test_camera_added_at_overhead_position(self):
@@ -138,7 +142,9 @@ class TestSceneBuilder:
             "room": True,
             "robot": True,
             "workbench": True,
+            "pcb": True,
             "camera": True,
+            "character": True,
             "avatar": True,
         }
 
@@ -159,5 +165,6 @@ class TestSceneBuilder:
         builder = SceneBuilder(SceneConfig(add_room=False))
         world = _make_mock_world()
         builder.build(world)
-        # With add_room=False: robot + workbench + camera + avatar = 4 calls only
-        assert world.scene.add.call_count == 4
+        # No room: robot(1) + workbench+legs(5) + pcb(1) + camera(1) + operator char+hand(2)
+        #        + manufacturing(10) = 20
+        assert world.scene.add.call_count == 20

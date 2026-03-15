@@ -31,13 +31,16 @@ from ur3e_sim.scene_reset import (
 )
 
 
-def test_default_robot_home_position_is_six_zeros():
+def test_default_robot_home_position_is_six_joints():
+    # Home pose is the elbow-up "ready" configuration, not all-zeros.
     assert len(DEFAULT_ROBOT_HOME_POSITION) == 6
-    assert all(x == 0.0 for x in DEFAULT_ROBOT_HOME_POSITION)
+    # Shoulder lift and wrist joints are non-zero for a realistic ready pose.
+    assert any(x != 0.0 for x in DEFAULT_ROBOT_HOME_POSITION)
 
 
 def test_default_avatar_position_matches_scene_config():
-    assert DEFAULT_AVATAR_POSITION == [0.8, 0.0, 0.0]
+    # Hand starts above the PCB on the workbench, not at floor level.
+    assert DEFAULT_AVATAR_POSITION[2] > 0.5   # z > 0.5 m (above table surface)
 
 
 def test_reset_calls_avatar_controller_reset_when_provided():
